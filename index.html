@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vitality - Calorie & Fitness Tracker</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js');
+        });
+      }
+    </script>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <i class="ph-fill ph-activity"></i>
+                <span>Vitality</span>
+            </div>
+            <button id="notifyBtn" class="icon-btn" title="Enable Notifications">
+                <i class="ph ph-bell"></i>
+            </button>
+        </header>
+
+        <!-- Main Content Area -->
+        <main id="mainContent">
+            
+            <!-- Dashboard View -->
+            <section id="dashboardView" class="view active">
+                <div class="greeting">
+                    <h1 id="dateDisplay">Today</h1>
+                    <p>Welcome back! Here's your summary.</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card glass">
+                        <div class="stat-header">
+                            <i class="ph ph-fire color-orange"></i>
+                            <h3>Calories Left</h3>
+                        </div>
+                        <div class="stat-value">
+                            <span id="calLeftValue">--</span> <small>kcal</small>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress" id="calProgress" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card glass">
+                        <div class="stat-header">
+                            <i class="ph ph-sneaker color-blue"></i>
+                            <h3>Steps</h3>
+                        </div>
+                        <div class="stat-value">
+                            <span id="stepsValue">--</span> <small>/ 5000</small>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress" id="stepsProgress" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card glass">
+                        <div class="stat-header">
+                            <i class="ph ph-flame color-red"></i>
+                            <h3>Streak</h3>
+                        </div>
+                        <div class="stat-value">
+                            <span id="streakValue">0</span> <small>days</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Meal Summary -->
+                <div class="meals-card glass mt-20">
+                    <h3>Today's Log</h3>
+                    <ul class="meal-list" id="mealList">
+                        <!-- Populated by JS -->
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Analytics View -->
+            <section id="analyticsView" class="view">
+                <h2>Analytics</h2>
+                <div class="filters">
+                    <button class="filter-btn active" data-range="7">7 Days</button>
+                    <button class="filter-btn" data-range="30">30 Days</button>
+                    <button class="filter-btn" data-range="custom">Custom</button>
+                </div>
+                <div id="customDateRange" class="custom-dates hidden">
+                    <input type="date" id="startDate">
+                    <span>to</span>
+                    <input type="date" id="endDate">
+                    <button id="applyCustomDates" class="btn-small">Apply</button>
+                </div>
+
+                <div class="chart-container glass mt-20">
+                    <h3>Weight Trend (kg)</h3>
+                    <canvas id="weightChart"></canvas>
+                </div>
+
+                <div class="chart-container glass mt-20">
+                    <h3>Step Count History</h3>
+                    <canvas id="stepsChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Daily Wizard Overlay -->
+            <div id="wizardOverlay" class="wizard-overlay hidden">
+                <div class="wizard-card glass">
+                    <div class="wizard-header">
+                        <h2 id="wizardTitle">Daily Check-in</h2>
+                        <div class="wizard-progress">
+                            <span id="wizardStepText">Step 1 of 6</span>
+                        </div>
+                    </div>
+                    <div class="wizard-body">
+                        <!-- Step 1: Weight -->
+                        <div class="wizard-step active" id="step1">
+                            <label>How much do you weigh today? (kg)</label>
+                            <input type="number" id="inputWeight" placeholder="e.g. 70.5" step="0.1">
+                        </div>
+                        <!-- Step 2: Breakfast -->
+                        <div class="wizard-step" id="step2">
+                            <label>What did you have for breakfast?</label>
+                            <textarea id="inputBreakfast" placeholder="e.g. 2 eggs and toast"></textarea>
+                        </div>
+                        <!-- Step 3: Lunch -->
+                        <div class="wizard-step" id="step3">
+                            <label>What did you have for lunch?</label>
+                            <textarea id="inputLunch" placeholder="e.g. Chicken salad"></textarea>
+                        </div>
+                        <!-- Step 4: Dinner -->
+                        <div class="wizard-step" id="step4">
+                            <label>What did you have for dinner?</label>
+                            <textarea id="inputDinner" placeholder="e.g. Steak and broccoli"></textarea>
+                        </div>
+                        <!-- Step 5: Snacks -->
+                        <div class="wizard-step" id="step5">
+                            <label>Any snacks today?</label>
+                            <textarea id="inputSnacks" placeholder="e.g. Apple and peanut butter"></textarea>
+                        </div>
+                        <!-- Step 6: Steps -->
+                        <div class="wizard-step" id="step6">
+                            <label>How many steps did you take today?</label>
+                            <input type="number" id="inputStepsToday" placeholder="e.g. 5200">
+                        </div>
+                    </div>
+                    <div class="wizard-footer">
+                        <button id="wizardBack" class="btn-secondary hidden">Back</button>
+                        <button id="wizardNext" class="btn-primary">Next</button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav glass">
+            <button class="nav-item active" data-target="dashboardView">
+                <i class="ph ph-squares-four"></i>
+                <span>Home</span>
+            </button>
+            <button class="nav-item" id="openWizardBtn">
+                <div class="fab">
+                    <i class="ph ph-plus"></i>
+                </div>
+            </button>
+            <button class="nav-item" data-target="analyticsView">
+                <i class="ph ph-chart-line-up"></i>
+                <span>Stats</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
